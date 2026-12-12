@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>은혜의 뜰 · 회원 연결 TEST</title>
+<style>
+body{margin:0;background:#f6f3e9;color:#193c30;font:17px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:8vh auto;padding:1.5rem;background:#fffdf7;border:1px solid #d8ddd1;border-radius:1rem}
+form,section{margin-block:1rem}label{display:block;margin:.65rem 0}input,button{font:inherit;padding:.65rem;border-radius:.55rem;box-sizing:border-box}input{width:100%;border:1px solid #718477}
+button{border:0;background:#245744;color:white;cursor:pointer}button:disabled{opacity:.55}
+output{display:block;overflow-wrap:anywhere;margin:.75rem 0}li{margin:.55rem 0}li button{margin-left:.6rem}
+@media(max-width:35rem){main{margin:1rem}}
+</style>
+<main>
+<h1>은혜의 뜰</h1>
+<p id="status" role="status" aria-live="polite">로그인 상태를 확인하고 있어요.</p>
+<button id="sign-in" hidden>Google로 로그인</button>
+<button id="sign-out" hidden>로그아웃</button>
+<form id="owner" hidden><label>관리자 이름<input name="member_name" maxlength="40" required></label><button>첫 관리자로 등록</button></form>
+<form id="join" hidden><label>이름<input name="member_name" maxlength="40" required></label><label>1회용 초대코드<input name="invite_code" maxlength="40" autocapitalize="none" autocomplete="off" required></label><button>가입 신청</button></form>
+<section id="manage" hidden><h2>회원 초대 및 승인</h2><button id="make-invite">1회용 초대코드 만들기</button><output id="code"></output><h3>가입 신청</h3><ul id="requests"></ul></section>
+<button id="refresh" hidden>신청 상태 새로고침</button>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.99.1';
+const db=createClient('https://kqwliawxuhvoobopvcgm.supabase.co',"sb_publishable_6vIAFnmN1AVxZ2pxsZYcSQ_FxchKoms",{auth:{flowType:'pkce'}});
+const $=id=>document.getElementById(id);
+const status=$('status');
+let busy=false;
+async function run(task){
+ if(busy)return;
+ busy=true;
+ try{await task()}catch{status.textContent='요청을 완료하지 못했어요. 로그인 또는 초대코드를 확인하고 다시 시도해 주세요.'}
+ finally{busy=false}
+}
+async function rpc(name,args){
+ const {data,error}=await db.rpc('eunhye_'+name,args);
+ if(error)throw error;
+ return data;
+}
+async function refresh(){
+ for(const id of ['sign-in','sign-out','owner','join','manage','refresh'])$(id).hidden=true;
+ $('requests').replaceChildren();
+ const {data,error}=await db.auth.getUser();
+ if(error&&!data.user&&error.name!=='AuthSessionMissingError')throw error;
+ const user=data.user;
+ if(!user){$('sign-in').hidden=false;status.textContent='Google 계정으로 로그인해 주세요.';return}
+ $('sign-out').hidden=false;
+ const rows=await rpc('membership');
+ if(!rows.length){
+  const owner=await rpc('can_register_owner');
+  $(owner?'owner':'join').hidden=false;
+  status.textContent=owner?'첫 관리자 등록을 진행하세요.':'받으신 1회용 초대코드를 입력해 주세요.';
+  return;
+ }
+ const isOwner=rows.some(row=>row.member_id===user.id&&row.member_role==='owner');
+ if(isOwner){
+  $('manage').hidden=false;$('refresh').hidden=false;status.textContent='관리자로 로그인했어요.';
+  for(const row of rows.filter(row=>row.member_status==='pending')){
+   const li=document.createElement('li');
+   li.textContent=row.member_name;
+   const button=document.createElement('button');
+   button.textContent='승인';
+   button.onclick=()=>run(async()=>{await rpc('approve_member',{member_id:row.member_id});await refresh()});
+   li.append(button);$('requests').append(li);
+  }
+  if(!$('requests').children.length)$('requests').textContent='대기 중인 신청이 없어요.';
+  return;
+ }
+ const pending=rows[0].member_status==='pending';
+ $('refresh').hidden=!pending;
+ status.textContent=pending?'가입 신청이 접수됐어요. 관리자 승인 후 새로고침하세요.':'가입이 승인됐어요.';
+}
+$('sign-in').onclick=()=>run(async()=>{
+ const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+ if(error)throw error;
+});
+$('sign-out').onclick=()=>run(async()=>{const {error}=await db.auth.signOut();if(error)throw error;$('code').textContent='';await refresh()});
+$('owner').onsubmit=event=>{event.preventDefault();run(async()=>{await rpc('register_owner',Object.fromEntries(new FormData(event.target)));await refresh()})};
+$('join').onsubmit=event=>{event.preventDefault();run(async()=>{
+ const input=Object.fromEntries(new FormData(event.target));
+ input.invite_code=input.invite_code.trim();
+ await rpc('request_join',input);event.target.reset();await refresh()
+})};
+$('make-invite').onclick=()=>run(async()=>{$('code').textContent='';$('code').textContent=await rpc('create_invite')});
+$('refresh').onclick=()=>run(refresh);
+await run(refresh);
+</script>
+</html>
