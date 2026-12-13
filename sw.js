@@ -1,4 +1,4 @@
-const base=self.registration.scope,prefix='sy7-'+base+'-',name=prefix+'4571d7d98a02f4'
+const base=self.registration.scope,prefix='sy7-'+base+'-',name=prefix+'51c56449e90dee'
 const paths=['index.html','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'].map(x=>new URL(x,base).href)
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(paths.map(url=>new Request(url,{cache:'reload'}))))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
