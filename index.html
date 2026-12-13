@@ -213,6 +213,14 @@ html.bigmode .g13MenuText b{font-size:15px;white-space:normal}html.bigmode .g13M
 .g32InstallBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;border:none;background:#1e4d3a;color:#fff;font-size:15px;font-weight:800;cursor:pointer;margin:8px 0;box-shadow:0 4px 12px rgba(30,77,58,.2)}
 .g32InstallBtn:active{transform:scale(.98)}
 .g32KakaoTip{background:#fff9e6;border:1px solid #f0dfa2;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:#5a4711;margin-top:8px}
+
+#main .garden-bible{max-width:760px;margin-inline:auto}
+#main .garden-bible .book-cover{position:relative;padding:7px 7px 15px;border-radius:17px 17px 20px 20px;background:linear-gradient(90deg,#17372d,#305246 47%,#244537 54%,#193a2d);box-shadow:inset 0 0 0 2px #182d23,inset 0 0 0 4px #997e4a,0 14px 21px -13px #28180799}
+#main .garden-bible .readerPaper{position:relative;background:linear-gradient(90deg,#67422318,transparent 7%,transparent 97%,#65441a13),#fffaf0;border:0;border-radius:9px 9px 10px 10px;box-shadow:0 2px #b39761,0 4px #fceed1,0 5px #ba9960,0 7px #efe2be,0 9px #ab8b50}
+#main .garden-bible .readerPaper::before{position:absolute;top:-12px;right:17px;width:17px;height:50px;background:linear-gradient(90deg,#67272d,#a44642 38%,#832f36 82%,#682d29);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);content:'';pointer-events:none}
+#main .garden-bible .bible-chapter-heading strong{font:500 61px/.93 Georgia,serif;color:#976e36}
+#main .garden-bible .bible-pickers select{appearance:none;width:100%;min-height:49px;padding:0 28px 0 12px;background:#fffef8;border:1px solid #d1d5c8;border-radius:11px;font-weight:700;color:#183f34;text-overflow:ellipsis}
+#main .garden-bible .bible-dock [aria-pressed="false"]{background:#183f34;color:#fff;border-color:#183f34}
 </style><style id="g17-shortcuts-style">
 .g13Directory{margin:20px 0 14px}.g17Heading{margin:0 2px 12px}.g17Heading h2{font-size:18px;font-weight:700;letter-spacing:-.045em;color:#254635}.g17Grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 3px;padding:16px 4px 14px;background:#fffdf9;border:1px solid #e9e4d9;border-radius:19px;box-shadow:0 3px 12px #433d2510}.g17Item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:76px;padding:2px 0;touch-action:manipulation;border:0;background:none;color:#233e32;border-radius:12px}.g17Item:hover{filter:none;background:#f2f4ed}.g17Item:active{transform:scale(.96)}.g17Icon{width:47px;height:47px;display:grid;place-items:center;background:#ecf0e7;border-radius:16px;flex:none}.g17Icon svg{width:35px;height:35px;display:block;filter:drop-shadow(0 2px 1px #66543718)}.g17-prayer,.g17-cal,.g17-news{background:#f4ebda}.g17-chat,.g17-world{background:#e5eee6}.g17-music{background:#e9eaf1}.g17-image{background:#f1ede4}.g17Name{font-size:13px;font-weight:650;letter-spacing:-.045em;line-height:1.35;white-space:nowrap}.g17Extra{margin:0 0 16px;border:0;background:transparent}.g17Extra summary{display:flex;align-items:center;justify-content:space-between;padding:7px 4px;color:#506951;font-size:13px;font-weight:600;min-height:44px;list-style:none}.g17Extra summary::-webkit-details-marker{display:none}.g17Extra[open] summary span{transform:rotate(180deg)}.g17Extra .grace9Sub{margin:4px 0 0}.g11Home .grace9Journey{margin-top:0}.grace9Journey{min-height:66px}.grace9Journey .arr{padding-right:2px}
 @media(min-width:791px){.g17Grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:18px 12px}.g17Icon{width:56px;height:56px}.g17Icon svg{width:40px;height:40px}.g17Name{font-size:15px}.g17Heading h2{font-size:22px}.g17Item{min-height:88px}}
@@ -2058,8 +2066,17 @@ function convertSheet(){let t=val('raw');if(!t)return err('인식할 사진이�
 const books=bible.map((x,i)=>[i,x.book]),nums=(n,l='장')=>Array.from({length:n},(_,i)=>[i+1,i+1+l])
 function openBible(b,c,v=0){s.book=b;s.ch=c;focusV=v;save();go('read','book');if(v)$('v'+v)?.scrollIntoView({block:'center'})}
 function planMini(){return `<b>이번 주에 함께 읽어요</b><p class="muted">${bible[s.plan.book].book} ${s.plan.first}~${s.plan.last}장</p>${btn('읽기 모임 열기',`go('read')`,'text')}`}
+function readingTabs(){
+ const plan=s.plan;
+ return '<div class="tabs">'+
+ btn('함께 읽기',`openBible(${plan.book},${plan.first})`)+
+ btn('모임 계획',"go('read','plan')",!tab||tab==='plan'?'active':'')+
+ btn('성경책',"go('read','book')",tab==='book'?'active':'')+
+ btn('간직한 말씀',"go('read','marks')",tab==='marks'?'active':'')+
+ btn('성경 속 여인들',"go('read','women')",tab==='women'?'active':'')+'</div>';
+}
 function read(){let p=s.plan,b=s.book,c=s.ch,list=bible[b].chapters[c-1],days=Array.from({length:p.last-p.first+1},(_,i)=>i+p.first),count=days.filter(n=>s.read[p.book+'-'+n]).length
-let html=head(tab==='book'?'말씀방':tab==='women'?'성경 속 여인들':'성경 읽기 모임',tab==='book'?fontbar():s.off?btn('계획 수정','editPlan()','btn outline smallbtn'):'')+tabs([['plan','함께 읽기'],['book','성경책'],['marks','간직한 말씀'],['women','성경 속 여인들']])
+let html=head(tab==='book'?'말씀방':tab==='women'?'성경 속 여인들':'성경 읽기 모임',tab==='book'?fontbar():s.off?btn('계획 수정','editPlan()','btn outline smallbtn'):'')+readingTabs()
 if(tab==='women')return html+womenPage()
 if(tab==='book')return html+gardenBible(b,c,list)
 if(tab==='marks')return html+`<div class="stack">${Object.keys(s.marks).reverse().map(k=>{let [i,j,v]=k.split('-').map(Number);return `<div class="card stack"><b>${bible[i].book} ${j}장 ${v}절</b><p class="serif quote">${esc(bible[i].chapters[j-1][v-1])}</p><div class="split">${btn('본문',`openBible(${i},${j},${v})`,'btn outline')}${btn('말씀 카드',`verseCard('${k}')`,'btn outline')}${btn('묵상',`reflect('${k}')`)}${btn('나눔 쓰기',`writePost(verseText('${k}'))`)}${btn('표시 해제',`delete s.marks['${k}'];commit('표시를 해제했습니다.')`,'text')}</div></div>`}).join('')||'<div class="card">성경책에서 마음에 남는 구절을 누르면 여기에 모입니다.</div>'}</div>`
